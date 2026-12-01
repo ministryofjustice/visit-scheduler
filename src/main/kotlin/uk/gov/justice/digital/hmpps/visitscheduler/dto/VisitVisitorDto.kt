@@ -8,6 +8,6 @@ data class VisitVisitorDto(
   val nomisPersonId: Long,
   @param:Schema(description = "Whether the visitor is the contact for the visit", example = "true")
   val visitContact: Boolean?,
-  @param:Schema(description = "Whether the visitor attended, if recorded", example = "false", accessMode = Schema.AccessMode.READ_ONLY)
+  @param:Schema(description = "Whether the visitor attended, if recorded", example = "false", required = false)
   val attended: Boolean? = null,
 )
