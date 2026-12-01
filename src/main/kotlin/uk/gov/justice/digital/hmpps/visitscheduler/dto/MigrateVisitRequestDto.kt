@@ -27,7 +27,7 @@ data class MigrateVisitRequestDto(
   @param:Schema(description = "Visit Type", example = "SOCIAL", required = true)
   @field:NotNull
   val visitType: VisitType,
-  @param:Schema(description = "Visit Status", example = "RESERVED", required = true)
+  @param:Schema(description = "Visit status supported by legacy migration", example = "BOOKED", allowableValues = ["BOOKED", "CANCELLED"], required = true)
   @field:NotNull
   val visitStatus: VisitStatus,
   @param:Schema(description = "Outcome Status", defaultValue = "NOT_RECORDED", required = false)

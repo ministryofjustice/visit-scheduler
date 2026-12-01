@@ -5,6 +5,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
@@ -31,7 +33,11 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitNoteType.VISIT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitNoteType.VISIT_OUTCOMES
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitRestriction.CLOSED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitRestriction.OPEN
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.BOOKED
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.COMPLETED
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
+import uk.gov.justice.digital.hmpps.visitscheduler.helper.callVisitByReference
 import uk.gov.justice.digital.hmpps.visitscheduler.helper.callVisitUpdate
 import uk.gov.justice.digital.hmpps.visitscheduler.helper.getVisitBookUrl
 import uk.gov.justice.digital.hmpps.visitscheduler.integration.IntegrationTestBase
@@ -524,18 +530,21 @@ class UpdateVisitTest : IntegrationTestBase() {
   }
 
   @Test
-  fun `when visit session not changed check update specific visit flags sent to telemetry service`() {
+  fun `when visit session and visitors are unchanged attendance does not affect update telemetry`() {
     // visit for prisoner already exists
     var existingVisit = visitEntityHelper.create(
       sessionTemplate = sessionTemplateDefault,
       slotDate = startDate,
     )
     visitEntityHelper.createContact(visit = existingVisit, name = "Jane Doe", phone = "01234 098765")
+    visitEntityHelper.createVisitor(existingVisit, 1L, true)
+    existingVisit.visitors.single().attended = true
     existingVisit = visitEntityHelper.save(existingVisit)
 
     var updateVisitApplication = applicationEntityHelper.create(existingVisit)
     updateVisitApplication.applicationStatus = IN_PROGRESS
     updateVisitApplication.visitId = existingVisit.id
+    applicationEntityHelper.createVisitor(updateVisitApplication, 1L, true)
     updateVisitApplication = applicationEntityHelper.save(updateVisitApplication)
 
     // When
@@ -556,6 +565,40 @@ class UpdateVisitTest : IntegrationTestBase() {
       },
       isNull(),
     )
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = VisitStatus::class, names = ["CANCELLED", "COMPLETED"])
+  fun `Cannot apply an in-progress update to a visit that is no longer booked`(visitStatus: VisitStatus) {
+    val subStatus = if (visitStatus == COMPLETED) VisitSubStatus.CONDUCTED else VisitSubStatus.CANCELLED
+    val visit = visitEntityHelper.create(
+      visitStatus = visitStatus,
+      visitSubStatus = subStatus,
+      sessionTemplate = sessionTemplateDefault,
+      slotDate = startDate,
+      visitContact = ContactDto("Jane Doe", null, null),
+    )
+    visitEntityHelper.createVisitor(visit, 1L, true)
+    visit.visitors.single().attended = true
+    val savedVisit = visitEntityHelper.save(visit)
+
+    val application = applicationEntityHelper.create(savedVisit)
+    application.applicationStatus = IN_PROGRESS
+    application.visitId = savedVisit.id
+    applicationEntityHelper.save(application)
+
+    callVisitUpdate(webTestClient, roleVisitSchedulerHttpHeaders, application.reference)
+      .expectStatus().isNotFound
+      .expectBody()
+      .jsonPath("$.developerMessage").isEqualTo("No booked visit found for reference ${visit.reference}")
+
+    assertThat(testApplicationRepository.findByReference(application.reference)?.applicationStatus).isEqualTo(IN_PROGRESS)
+    callVisitByReference(webTestClient, visit.reference, roleVisitSchedulerHttpHeaders)
+      .expectStatus().isOk
+      .expectBody()
+      .jsonPath("$.visitStatus").isEqualTo(visitStatus.name)
+      .jsonPath("$.visitSubStatus").isEqualTo(subStatus.name)
+      .jsonPath("$.visitors[0].attended").isEqualTo(true)
   }
 
   @Test

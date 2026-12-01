@@ -11,6 +11,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.PrisonClientType.ST
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.SessionConflict.REMAND_VISITS_LIMIT_REACHED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.SessionTemplateVisitOrderRestrictionType.NONE
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.sessions.VisitSessionDto
 import uk.gov.justice.digital.hmpps.visitscheduler.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
@@ -78,6 +79,23 @@ class GetSessionsRemandLimitTest : IntegrationTestBase() {
     val week3RemandVisits = visitSessionResults.filter { it.startTimestamp.toLocalDate() in week3StartDate..week3EndDate }
       .filter { !week3VisitDays.contains(it.startTimestamp.toLocalDate().dayOfWeek) }
     assertThat(week3RemandVisits).allMatch { it.sessionConflicts.map { sessionConflictDto -> sessionConflictDto.sessionConflict }.contains(REMAND_VISITS_LIMIT_REACHED) }
+  }
+
+  @Test
+  fun `completed social visits reach the weekly remand limit regardless of attendance`() {
+    val weekStart = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+    val (conducted, notConducted) = createVisits(remandPrisonerId, listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), weekStart)
+    conducted.visitStatus = VisitStatus.COMPLETED
+    conducted.visitSubStatus = VisitSubStatus.CONDUCTED
+    visitEntityHelper.save(conducted)
+    notConducted.visitStatus = VisitStatus.COMPLETED
+    notConducted.visitSubStatus = VisitSubStatus.NOT_CONDUCTED
+    visitEntityHelper.save(notConducted)
+
+    val response = callGetSessions(prisonCode, remandPrisonerId, clientType = STAFF, authHttpHeaders = authHttpHeaders)
+      .expectStatus().isOk.expectBody()
+    val wednesdaySession = getResults(response).single { it.startTimestamp.toLocalDate() == weekStart.plusDays(2) }
+    assertThat(wednesdaySession.sessionConflicts.map { it.sessionConflict }).contains(REMAND_VISITS_LIMIT_REACHED)
   }
 
   @Test

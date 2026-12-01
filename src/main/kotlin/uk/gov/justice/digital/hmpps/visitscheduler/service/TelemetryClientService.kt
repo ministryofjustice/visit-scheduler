@@ -14,7 +14,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.ExcludeDateDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.PrisonDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.UpdatePrisonDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitDto
-import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitorDto
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitVisitorDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.application.ApplicationDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.audit.EventAuditDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.EventAuditType.REQUESTED_VISIT_AUTO_REJECTED
@@ -305,6 +305,10 @@ class TelemetryClientService(
         reportEvent["closedBookedVisitors"] = closedBookedVisitorsCount.toString()
         reportEvent["openCancelled"] = openCancelledCount.toString()
         reportEvent["closedCancelled"] = closedCancelledCount.toString()
+        reportEvent["openCompleted"] = openCompletedCount.toString()
+        reportEvent["openCompletedVisitors"] = openCompletedVisitorsCount.toString()
+        reportEvent["closedCompleted"] = closedCompletedCount.toString()
+        reportEvent["closedCompletedVisitors"] = closedCompletedVisitorsCount.toString()
         reportEvent["visitRoom"] = visitRoom
       }
     }
@@ -538,7 +542,9 @@ class TelemetryClientService(
     data["hasDateChanged"] = isDateChanged.toString()
     data["existingVisitSession"] = formatDateTimeToString(visitDtoBeforeUpdate.startTimestamp)
     data["newVisitSession"] = formatDateTimeToString(visitAfterUpdate.startTimestamp)
-    data["hasVisitorsChanged"] = (visitDtoBeforeUpdate.visitors != visitAfterUpdate.visitors).toString()
+    val previousVisitors = visitDtoBeforeUpdate.visitors.map { it.nomisPersonId to it.visitContact }
+    val updatedVisitors = visitAfterUpdate.visitors.map { it.nomisPersonId to it.visitContact }
+    data["hasVisitorsChanged"] = (previousVisitors != updatedVisitors).toString()
     data["hasNeedsChanged"] = (visitDtoBeforeUpdate.visitorSupport != visitAfterUpdate.visitorSupport).toString()
     data["hasContactsChanged"] = (visitDtoBeforeUpdate.visitContact != visitAfterUpdate.visitContact).toString()
 
@@ -546,7 +552,7 @@ class TelemetryClientService(
   }
 
   private fun createVisitorData(
-    visitors: List<VisitorDto>,
+    visitors: List<VisitVisitorDto>,
     bookingRequestVisitorDetails: Set<BookingRequestVisitorDetailsDto>? = null,
   ): List<VisitorDetails> = visitors.map { visitor ->
     VisitorDetails(

@@ -3,7 +3,7 @@ package uk.gov.justice.digital.hmpps.visitscheduler.utils.diff
 import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.ContactDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitDto
-import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitorDto
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitVisitorDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.EventAuditAttributeTypes
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitRestriction
 import java.time.LocalDate
@@ -66,8 +66,8 @@ class UpdateVisitSummaryUtil {
   }
 
   private fun getVisitorUpdateText(
-    newVisitVisitors: List<VisitorDto>,
-    oldVisitVisitors: List<VisitorDto>,
+    newVisitVisitors: List<VisitVisitorDto>,
+    oldVisitVisitors: List<VisitVisitorDto>,
   ): String? {
     val updates = mutableListOf<String>()
     val addedVisitorCount = (newVisitVisitors.map { it.nomisPersonId }.count { applicationVisitorId -> !(oldVisitVisitors.map { it.nomisPersonId }.contains(applicationVisitorId)) })
@@ -88,8 +88,8 @@ class UpdateVisitSummaryUtil {
   }
 
   private fun getVisitorUpdateAttributes(
-    newVisitVisitors: List<VisitorDto>,
-    oldVisitVisitors: List<VisitorDto>,
+    newVisitVisitors: List<VisitVisitorDto>,
+    oldVisitVisitors: List<VisitVisitorDto>,
   ): Map<EventAuditAttributeTypes, String> {
     val attributes = mutableMapOf<EventAuditAttributeTypes, String>()
     val addedVisitorCount = (newVisitVisitors.map { it.nomisPersonId }.count { applicationVisitorId -> !(oldVisitVisitors.map { it.nomisPersonId }.contains(applicationVisitorId)) })

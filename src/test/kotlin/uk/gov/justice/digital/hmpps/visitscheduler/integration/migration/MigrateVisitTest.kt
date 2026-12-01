@@ -16,6 +16,7 @@ import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.annotation.Propagation.SUPPORTS
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.reactive.function.BodyInserters
+import tools.jackson.databind.node.ObjectNode
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.CreateLegacyContactOnVisitRequestDto.Companion.UNKNOWN_TOKEN
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.MigrateVisitRequestDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.builder.VisitDtoBuilder
@@ -32,11 +33,13 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitNoteType.VISIT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitRestriction.OPEN
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.BOOKED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.CANCELLED
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.COMPLETED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitType.SOCIAL
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.VisitNote
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.application.Application
+import uk.gov.justice.digital.hmpps.visitscheduler.repository.TestApplicationRepository
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -47,6 +50,9 @@ class MigrateVisitTest : MigrationIntegrationTestBase() {
 
   @Autowired
   private lateinit var visitDtoBuilder: VisitDtoBuilder
+
+  @Autowired
+  private lateinit var testApplicationRepository: TestApplicationRepository
 
   @BeforeEach
   internal fun setUp() {
@@ -548,6 +554,38 @@ class MigrateVisitTest : MigrationIntegrationTestBase() {
 
     // And
     verify(telemetryClient, times(1)).trackEvent(eq("visit-migrated"), any(), isNull())
+  }
+
+  @Test
+  fun `Migrate visit ignores attendance fields without duplicating visitors`() {
+    val request = createMigrateVisitRequestDto()
+    createSessionTemplateFrom(request)
+    val body: ObjectNode = objectMapper.valueToTree(request)
+    val visitors = body.putArray("visitors")
+    listOf(true, false).forEach { attended ->
+      visitors.addObject().put("nomisPersonId", 123L).put("visitContact", false).put("attended", attended)
+    }
+
+    val response = callMigrateVisit(objectMapper.writeValueAsString(body)).expectStatus().isCreated
+
+    val visit = requireNotNull(visitRepository.findByReference(getReference(response)))
+    assertThat(visit.visitors).hasSize(1)
+    assertThat(visit.visitors.single().nomisPersonId).isEqualTo(123L)
+    assertThat(visit.visitors.single().attended).isNull()
+  }
+
+  @Test
+  fun `Migrate visit rejects COMPLETED without persisting a visit or application`() {
+    val request = createMigrateVisitRequestDto(visitStatus = COMPLETED)
+    createSessionTemplateFrom(request)
+
+    callMigrateVisit(roleVisitSchedulerHttpHeaders, request)
+      .expectStatus().isBadRequest
+      .expectBody()
+      .jsonPath("$.developerMessage").isEqualTo("COMPLETED visits cannot be migrated through this endpoint")
+
+    assertThat(visitRepository.count()).isZero()
+    assertThat(testApplicationRepository.count()).isZero()
   }
 
   @Test

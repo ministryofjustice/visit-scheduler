@@ -239,8 +239,9 @@ interface VisitRepository :
   ): List<Visit>
 
   @Query(
-    "SELECT v FROM Visit v WHERE " +
-      "v.visitType = 'SOCIAL' AND " +
+    "SELECT v FROM Visit v " +
+      "LEFT JOIN FETCH v.attendanceDetails " +
+      "WHERE v.visitType = 'SOCIAL' AND " +
       "(:#{#prisonerId} is null OR v.prisonerId = :prisonerId)  AND  " +
       "(:#{#prisonCode} is null OR v.prison.code = :prisonCode) AND " +
       "(:#{#visitStatusList} is null OR v.visitStatus in :visitStatusList) AND " +
@@ -336,13 +337,13 @@ interface VisitRepository :
       "v.visit_type = 'SOCIAL' AND " +
       "v.prisoner_id = :prisonerId AND " +
       "(:prisonCode is null OR p.code = :prisonCode) AND " +
-      "v.visit_status = 'BOOKED' AND " +
+      "v.visit_status IN ('BOOKED', 'COMPLETED') AND " +
       "(cast(:endDateTime as date) is null OR sl.slot_end < :endDateTime) AND " +
       "(st.visit_order_restriction IS NULL OR st.visit_order_restriction != 'NONE') " +
       "ORDER BY sl.slot_start, v.id",
     nativeQuery = true,
   )
-  fun getBookedVisitsThatCountTowardsRemandLimit(
+  fun getVisitsThatCountTowardsRemandLimit(
     @Param("prisonerId") prisonerId: String,
     @Param("prisonCode") prisonCode: String?,
     @Param("startDateTime") startDateTime: LocalDateTime,
@@ -360,13 +361,13 @@ interface VisitRepository :
       sl.slot_date <= :endDate AND
       v.prisoner_id = :prisonerId AND
       p.code = :prisonCode AND
-      v.visit_status = 'BOOKED' AND
+      v.visit_status IN ('BOOKED', 'COMPLETED') AND
       (:excludeVisitReference is null OR v.reference != :excludeVisitReference) AND
       (st.visit_order_restriction IS NULL OR st.visit_order_restriction != 'NONE')
       """,
     nativeQuery = true,
   )
-  fun getCountOfBookedVisits(
+  fun countVisitsTowardsRemandLimit(
     @Param("prisonerId") prisonerId: String,
     @Param("prisonCode") prisonCode: String,
     @Param("startDate") startDate: LocalDate,
@@ -520,7 +521,7 @@ interface VisitRepository :
       " INNER JOIN actioned_by ab on ab.id = ea.actioned_by_id" +
       " INNER JOIN session_slot ss on ss.id = v.session_slot_id " +
       " WHERE ab.booker_reference = :bookerReference " +
-      " AND v.visit_status = 'BOOKED' " +
+      " AND v.visit_status IN ('BOOKED', 'COMPLETED') " +
       " AND ss.slot_start < CURRENT_TIMESTAMP " +
       " AND v.visit_type = 'SOCIAL' " +
       "AND v.user_type = 'PUBLIC'",
@@ -657,7 +658,7 @@ interface VisitRepository :
       "join event_audit ea on v.reference = ea.booking_reference " +
       "where v.prisoner_id = :prisonerId " +
       "and v.visit_type = 'SOCIAL' " +
-      "and v.visit_status = 'BOOKED' " +
+      "and v.visit_status IN ('BOOKED', 'COMPLETED') " +
       "and vv.nomis_person_id in (:nomisPersonIds)  " +
       "and ea.type in ('BOOKED_VISIT', 'REQUESTED_VISIT_APPROVED', 'MIGRATED_VISIT') " +
       "group by nomis_person_id ",

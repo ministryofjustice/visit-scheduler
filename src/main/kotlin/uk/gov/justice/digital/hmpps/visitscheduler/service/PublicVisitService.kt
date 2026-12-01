@@ -29,7 +29,12 @@ class PublicVisitService(
 
   fun getPublicCanceledVisitsByBookerReference(bookerReference: String): List<VisitDto> = visitRepository.getPublicCanceledVisitsByBookerReference(bookerReference).map { visitDtoBuilder.build(it) }.sortedByDescending { it.startTimestamp }
 
-  fun getPublicPastVisitsByBookerReference(bookerReference: String): List<VisitDto> = visitRepository.getPublicPastBookingsByBookerReference(bookerReference).map { visitDtoBuilder.build(it) }.sortedByDescending { it.startTimestamp }
+  fun getPublicPastVisitsByBookerReference(bookerReference: String): List<VisitDto> = visitRepository.getPublicPastBookingsByBookerReference(bookerReference)
+    .map {
+      val visit = visitDtoBuilder.build(it)
+      visit.copy(attendanceDetails = null, visitors = visit.visitors.map { visitor -> visitor.copy(attended = null) })
+    }
+    .sortedByDescending { it.startTimestamp }
 
   fun getRelevantVisitEventsByBookerReference(bookerReference: String): List<EventAuditDto> {
     // need to ignore some visit event types e.g., RESERVED_VISIT as they are associated with a visit's application

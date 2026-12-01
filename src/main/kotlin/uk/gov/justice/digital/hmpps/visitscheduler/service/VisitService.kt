@@ -504,7 +504,7 @@ class VisitService(
   fun getAllVisitsForPrisoner(prisonerId: String): List<VisitDto> {
     LOG.debug("Get all visits for prisoner - {}", prisonerId)
 
-    // get all visits - past, present, booked or cancelled for a prisoner
+    // get all visits - past, present, booked, cancelled or completed for a prisoner
     return visitRepository.findByPrisonerId(prisonerId).map { visitDtoBuilder.build(it) }
   }
 

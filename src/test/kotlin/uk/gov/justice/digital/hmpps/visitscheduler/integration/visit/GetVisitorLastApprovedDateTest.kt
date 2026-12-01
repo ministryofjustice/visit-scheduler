@@ -4,6 +4,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.test.web.reactive.server.WebTestClient
@@ -41,16 +43,19 @@ class GetVisitorLastApprovedDateTest : IntegrationTestBase() {
     roleVisitSchedulerHttpHeaders = setAuthorisation(roles = listOf("ROLE_VISIT_SCHEDULER"))
   }
 
-  @Test
-  fun `when visit is auto approved then the date of auto-approved event needs to be returned`() {
+  @ParameterizedTest
+  @CsvSource("BOOKED, AUTO_APPROVED", "COMPLETED, CONDUCTED", "COMPLETED, NOT_CONDUCTED")
+  fun `auto-approved date is returned for booked and completed visits`(visitStatus: VisitStatus, visitSubStatus: VisitSubStatus) {
     // Given
     val visitorIds = listOf(visitor1PersonId, visitor2PersonId, visitor3PersonId, visitor4PersonId)
     val visit1BookedEventDate = LocalDate.now().minusDays(4)
 
     val visit1 = visitEntityHelper.create(
       prisonerId = prisonerId,
-      slotDate = LocalDate.now().plusDays(2),
+      slotDate = LocalDate.now().minusDays(1),
       sessionTemplate = sessionTemplateDefault,
+      visitStatus = visitStatus,
+      visitSubStatus = visitSubStatus,
     )
     visitEntityHelper.createVisitor(visit1, visitor1PersonId, false)
     visitEntityHelper.createVisitor(visit1, visitor2PersonId, false)

@@ -187,8 +187,8 @@ class SocialVideoVisitIsolationTest : IntegrationTestBase() {
     assertThat(visitRepository.hasActiveVisitForSessionSlot(prisonerId, slotId)).isFalse()
     assertThat(visitRepository.getActiveVisitForSessionSlot(prisonerId, slotId)).isNull()
     assertThat(visitRepository.getActiveVisitsForSessionSlots(prisonerId, listOf(slotId))).isEmpty()
-    assertThat(visitRepository.getBookedVisitsThatCountTowardsRemandLimit(prisonerId, prison.code, date.atStartOfDay(), date.plusDays(1).atStartOfDay())).isEmpty()
-    assertThat(visitRepository.getCountOfBookedVisits(prisonerId, prison.code, date, date, null)).isZero()
+    assertThat(visitRepository.getVisitsThatCountTowardsRemandLimit(prisonerId, prison.code, date.atStartOfDay(), date.plusDays(1).atStartOfDay())).isEmpty()
+    assertThat(visitRepository.countVisitsTowardsRemandLimit(prisonerId, prison.code, date, date, null)).isZero()
     assertThat(visitRepository.hasVisitsForSessionTemplate(sessionTemplateDefault.reference, date)).isFalse()
     assertThat(visitRepository.hasBookedVisitsForSessionTemplate(sessionTemplateDefault.reference, date)).isFalse()
 
@@ -198,8 +198,8 @@ class SocialVideoVisitIsolationTest : IntegrationTestBase() {
     assertThat(visitRepository.hasActiveVisitForSessionSlot(prisonerId, slotId)).isTrue()
     assertThat(visitRepository.getActiveVisitForSessionSlot(prisonerId, slotId)?.reference).isEqualTo(social.reference)
     assertThat(visitRepository.getActiveVisitsForSessionSlots(prisonerId, listOf(slotId)).map { it.reference }).containsExactly(social.reference)
-    assertThat(visitRepository.getBookedVisitsThatCountTowardsRemandLimit(prisonerId, prison.code, date.atStartOfDay(), date.plusDays(1).atStartOfDay()).map { it.reference }).containsExactly(social.reference)
-    assertThat(visitRepository.getCountOfBookedVisits(prisonerId, prison.code, date, date, null)).isEqualTo(1)
+    assertThat(visitRepository.getVisitsThatCountTowardsRemandLimit(prisonerId, prison.code, date.atStartOfDay(), date.plusDays(1).atStartOfDay()).map { it.reference }).containsExactly(social.reference)
+    assertThat(visitRepository.countVisitsTowardsRemandLimit(prisonerId, prison.code, date, date, null)).isEqualTo(1)
   }
 
   @ParameterizedTest

@@ -354,7 +354,7 @@ class SessionService(
     val adjustedStartDate = dateRange.fromDate.with(TemporalAdjusters.previousOrSame(prison.weekStartDay))
     val adjustedToDate = dateRange.toDate.with(TemporalAdjusters.nextOrSame(prison.weekStartDay.plus(6)))
 
-    val visits = visitRepository.getBookedVisitsThatCountTowardsRemandLimit(
+    val visits = visitRepository.getVisitsThatCountTowardsRemandLimit(
       prisonerId = prisoner.prisonerId,
       prisonCode = prison.code,
       startDateTime = adjustedStartDate.atStartOfDay(),
@@ -364,10 +364,10 @@ class SessionService(
     var weekStartDate = adjustedStartDate
     while (weekStartDate < adjustedToDate) {
       val weekEndDate = weekStartDate.plusDays(6)
-      val totalBookedVisitsForWeek = visits.count { it.sessionSlot.slotDate in weekStartDate..weekEndDate }
+      val visitsTowardsLimit = visits.count { it.sessionSlot.slotDate in weekStartDate..weekEndDate }
 
       // if the remand visit limit per week has been reached, add the session to the list of limit-reached sessions
-      if (totalBookedVisitsForWeek >= prison.remandVisitLimitPerWeek) {
+      if (visitsTowardsLimit >= prison.remandVisitLimitPerWeek) {
         limitReachedSessions.addAll(
           visitSessions
             .filter { it.startTimestamp.toLocalDate() in weekStartDate..weekEndDate }
