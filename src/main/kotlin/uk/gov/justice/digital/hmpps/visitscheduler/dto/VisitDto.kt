@@ -65,6 +65,6 @@ data class VisitDto(
   var firstBookedDateTime: LocalDateTime? = null,
   @param:Schema(description = "External system details associated with the visit")
   val visitExternalSystemDetails: VisitExternalSystemDetailsDto?,
-  @param:Schema(description = "Additional attendance information, if recorded", accessMode = Schema.AccessMode.READ_ONLY)
+  @param:Schema(description = "Additional attendance information, if recorded", required = false)
   val attendanceDetails: VisitAttendanceDetailsDto? = null,
 )

@@ -6,6 +6,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
@@ -20,6 +22,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.UserType.PUBLIC
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.UserType.STAFF
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.BOOKED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.CANCELLED
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus.COMPLETED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus.APPROVED
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus.REJECTED
@@ -27,6 +30,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus.REQU
 import uk.gov.justice.digital.hmpps.visitscheduler.helper.VisitAssertHelper
 import uk.gov.justice.digital.hmpps.visitscheduler.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
+import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.VisitAttendanceDetails
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.session.SessionTemplate
 import java.time.LocalDate
 import java.time.LocalTime
@@ -138,6 +142,26 @@ class PastPublicVisitsTest : IntegrationTestBase() {
       pastRequestedVisitApproved.reference,
       pastRequestedVisit.reference,
     )
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = VisitSubStatus::class, names = ["CONDUCTED", "NOT_CONDUCTED"])
+  fun `completed visits remain in public history without recorded attendance details`(subStatus: VisitSubStatus) {
+    val bookerReference = "completedVisitBooker"
+    val visit = createVisit(actionedByValue = bookerReference, visitStatus = COMPLETED, visitSubStatus = subStatus, sessionTemplate = sessionTemplate1, userType = PUBLIC, slotDateWeeks = -1)
+    visit.visitors.forEach { it.attended = subStatus == VisitSubStatus.CONDUCTED }
+    visit.attendanceDetails = VisitAttendanceDetails(visitId = visit.id, visit = visit, actualStartTime = LocalTime.NOON)
+    visitEntityHelper.save(visit)
+
+    callPublicPastVisitsEndPoint(bookerReference)
+      .expectStatus().isOk
+      .expectBody()
+      .jsonPath("$[0].reference").isEqualTo(visit.reference)
+      .jsonPath("$[0].visitStatus").isEqualTo("COMPLETED")
+      .jsonPath("$[0].visitSubStatus").isEqualTo(subStatus.name)
+      .jsonPath("$[0].attendanceDetails").doesNotHaveJsonPath()
+      .jsonPath("$[0].visitors[0].nomisPersonId").exists()
+      .jsonPath("$[0].visitors[0].attended").doesNotHaveJsonPath()
   }
 
   @Test

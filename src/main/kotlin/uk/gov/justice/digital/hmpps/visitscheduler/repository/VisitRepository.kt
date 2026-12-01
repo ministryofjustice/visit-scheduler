@@ -521,7 +521,7 @@ interface VisitRepository :
       " INNER JOIN actioned_by ab on ab.id = ea.actioned_by_id" +
       " INNER JOIN session_slot ss on ss.id = v.session_slot_id " +
       " WHERE ab.booker_reference = :bookerReference " +
-      " AND v.visit_status = 'BOOKED' " +
+      " AND v.visit_status IN ('BOOKED', 'COMPLETED') " +
       " AND ss.slot_start < CURRENT_TIMESTAMP " +
       " AND v.visit_type = 'SOCIAL' " +
       "AND v.user_type = 'PUBLIC'",
@@ -658,7 +658,7 @@ interface VisitRepository :
       "join event_audit ea on v.reference = ea.booking_reference " +
       "where v.prisoner_id = :prisonerId " +
       "and v.visit_type = 'SOCIAL' " +
-      "and v.visit_status = 'BOOKED' " +
+      "and v.visit_status IN ('BOOKED', 'COMPLETED') " +
       "and vv.nomis_person_id in (:nomisPersonIds)  " +
       "and ea.type in ('BOOKED_VISIT', 'REQUESTED_VISIT_APPROVED', 'MIGRATED_VISIT') " +
       "group by nomis_person_id ",
