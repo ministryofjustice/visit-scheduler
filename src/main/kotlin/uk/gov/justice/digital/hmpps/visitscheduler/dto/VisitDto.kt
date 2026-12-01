@@ -49,7 +49,7 @@ data class VisitDto(
   @param:Schema(description = "Contact associated with the visit", required = true)
   val visitContact: ContactDto,
   @param:Schema(description = "List of visitors associated with the visit", required = true)
-  val visitors: List<VisitorDto> = listOf(),
+  val visitors: List<VisitVisitorDto> = listOf(),
   @param:Schema(description = "Additional support associated with the visit", required = false)
   val visitorSupport: VisitorSupportDto? = null,
   @param:Schema(description = "The visit created date and time", example = "2018-12-01T13:45:00", required = true)
@@ -65,4 +65,6 @@ data class VisitDto(
   var firstBookedDateTime: LocalDateTime? = null,
   @param:Schema(description = "External system details associated with the visit")
   val visitExternalSystemDetails: VisitExternalSystemDetailsDto?,
+  @param:Schema(description = "Additional attendance information, if recorded", accessMode = Schema.AccessMode.READ_ONLY)
+  val attendanceDetails: VisitAttendanceDetailsDto? = null,
 )

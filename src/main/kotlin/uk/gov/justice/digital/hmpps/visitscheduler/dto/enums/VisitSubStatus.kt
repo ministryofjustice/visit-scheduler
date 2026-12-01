@@ -12,4 +12,7 @@ enum class VisitSubStatus(
   AUTO_REJECTED("Auto_Rejected"),
   WITHDRAWN("Withdrawn"),
   CANCELLED("Cancelled"),
+
+  CONDUCTED("Conducted"),
+  NOT_CONDUCTED("Not_Conducted"),
 }

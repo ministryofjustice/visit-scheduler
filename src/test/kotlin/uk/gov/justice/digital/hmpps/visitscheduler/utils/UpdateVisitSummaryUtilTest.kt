@@ -5,7 +5,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.ContactDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitDto
-import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitorDto
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitVisitorDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitorSupportDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.OutcomeStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.UserType
@@ -100,14 +100,14 @@ class UpdateVisitSummaryUtilTest {
     val visitBeforeUpdate = createVisitDto(
       startTimestamp = LocalDateTime.now(),
       endTimestamp = LocalDateTime.now().plusHours(1),
-      visitors = listOf(VisitorDto(1, true), VisitorDto(2, false)),
+      visitors = listOf(VisitVisitorDto(1, true), VisitVisitorDto(2, false)),
     )
 
     val updatedVisitors = listOf(
-      VisitorDto(1, true),
-      VisitorDto(2, false),
-      VisitorDto(3, false),
-      VisitorDto(4, false),
+      VisitVisitorDto(1, true),
+      VisitVisitorDto(2, false),
+      VisitVisitorDto(3, false),
+      VisitVisitorDto(4, false),
     )
     val visitAfterUpdate = visitBeforeUpdate.copy(visitors = updatedVisitors)
     val updateText = updateVisitSummaryUtil.getDiff(visitDtoAfterUpdate = visitAfterUpdate, visitDtoBeforeUpdate = visitBeforeUpdate)
@@ -117,10 +117,10 @@ class UpdateVisitSummaryUtilTest {
   @Test
   fun `when visitors removed then update text mentions number of visitors removed`() {
     val existingVisitors = listOf(
-      VisitorDto(1, true),
-      VisitorDto(2, false),
-      VisitorDto(3, false),
-      VisitorDto(4, false),
+      VisitVisitorDto(1, true),
+      VisitVisitorDto(2, false),
+      VisitVisitorDto(3, false),
+      VisitVisitorDto(4, false),
     )
 
     val visitBeforeUpdate = createVisitDto(
@@ -131,8 +131,8 @@ class UpdateVisitSummaryUtilTest {
 
     // removed visitor IDs 1 and 2
     val updatedVisitors = listOf(
-      VisitorDto(3, true),
-      VisitorDto(4, false),
+      VisitVisitorDto(3, true),
+      VisitVisitorDto(4, false),
     )
     val visitAfterUpdate = visitBeforeUpdate.copy(visitors = updatedVisitors)
     val updateText = updateVisitSummaryUtil.getDiff(visitDtoAfterUpdate = visitAfterUpdate, visitDtoBeforeUpdate = visitBeforeUpdate)
@@ -142,9 +142,9 @@ class UpdateVisitSummaryUtilTest {
   @Test
   fun `when visitors added and removed then update text mentions number of visitors added and removed`() {
     val existingVisitors = listOf(
-      VisitorDto(1, true),
-      VisitorDto(2, false),
-      VisitorDto(3, false),
+      VisitVisitorDto(1, true),
+      VisitVisitorDto(2, false),
+      VisitVisitorDto(3, false),
     )
 
     val visitBeforeUpdate = createVisitDto(
@@ -155,9 +155,9 @@ class UpdateVisitSummaryUtilTest {
 
     // removed visitor ids 2 and added id 4
     val updatedVisitors = listOf(
-      VisitorDto(1, true),
-      VisitorDto(3, false),
-      VisitorDto(4, false),
+      VisitVisitorDto(1, true),
+      VisitVisitorDto(3, false),
+      VisitVisitorDto(4, false),
     )
     val visitAfterUpdate = visitBeforeUpdate.copy(visitors = updatedVisitors)
     val updateText = updateVisitSummaryUtil.getDiff(visitDtoAfterUpdate = visitAfterUpdate, visitDtoBeforeUpdate = visitBeforeUpdate)
@@ -170,14 +170,14 @@ class UpdateVisitSummaryUtilTest {
       startTimestamp = LocalDateTime.of(2025, 8, 1, 11, 0, 0),
       endTimestamp = LocalDateTime.of(2025, 8, 1, 12, 0, 0),
       visitRestriction = VisitRestriction.OPEN,
-      visitors = listOf(VisitorDto(1, true)),
+      visitors = listOf(VisitVisitorDto(1, true)),
     )
 
     val visitAfterUpdate = visitBeforeUpdate.copy(
       startTimestamp = visitBeforeUpdate.startTimestamp.plusHours(1),
       endTimestamp = visitBeforeUpdate.endTimestamp.plusHours(1),
       visitRestriction = VisitRestriction.CLOSED,
-      visitors = listOf(VisitorDto(1, true), VisitorDto(2, false)),
+      visitors = listOf(VisitVisitorDto(1, true), VisitVisitorDto(2, false)),
     )
     val updateText = updateVisitSummaryUtil.getDiff(visitDtoAfterUpdate = visitAfterUpdate, visitDtoBeforeUpdate = visitBeforeUpdate)
     assertThat(updateText).isEqualTo("Visit restriction changed from OPEN to CLOSED, Added 1 visitor(s), Moved session from Fri 01-08-2025 (11:00 - 12:00) to (12:00 - 13:00)")
@@ -228,7 +228,7 @@ class UpdateVisitSummaryUtilTest {
       startTimestamp = LocalDateTime.of(2025, 8, 1, 11, 0, 0),
       endTimestamp = LocalDateTime.of(2025, 8, 1, 12, 0, 0),
       visitRestriction = VisitRestriction.OPEN,
-      visitors = listOf(VisitorDto(1, true)),
+      visitors = listOf(VisitVisitorDto(1, true)),
       visitorSupport = VisitorSupportDto("additional info"),
     )
 
@@ -236,7 +236,7 @@ class UpdateVisitSummaryUtilTest {
       startTimestamp = visitBeforeUpdate.startTimestamp.plusHours(1),
       endTimestamp = visitBeforeUpdate.endTimestamp.plusHours(1),
       visitRestriction = VisitRestriction.CLOSED,
-      visitors = listOf(VisitorDto(1, true), VisitorDto(2, false)),
+      visitors = listOf(VisitVisitorDto(1, true), VisitVisitorDto(2, false)),
       visitorSupport = VisitorSupportDto("additional info updated"),
     )
     val updateText = updateVisitSummaryUtil.getDiff(visitDtoAfterUpdate = visitAfterUpdate, visitDtoBeforeUpdate = visitBeforeUpdate)
@@ -320,7 +320,7 @@ class UpdateVisitSummaryUtilTest {
       startTimestamp = LocalDateTime.of(2025, 8, 1, 11, 0, 0),
       endTimestamp = LocalDateTime.of(2025, 8, 1, 12, 0, 0),
       visitRestriction = VisitRestriction.OPEN,
-      visitors = listOf(VisitorDto(1, true)),
+      visitors = listOf(VisitVisitorDto(1, true)),
       visitorSupport = VisitorSupportDto("additional info"),
       visitContact = ContactDto(name = "test user", telephone = "01234 567890", email = "test@example.com"),
     )
@@ -329,7 +329,7 @@ class UpdateVisitSummaryUtilTest {
       startTimestamp = visitBeforeUpdate.startTimestamp.plusHours(1),
       endTimestamp = visitBeforeUpdate.endTimestamp.plusHours(1),
       visitRestriction = VisitRestriction.CLOSED,
-      visitors = listOf(VisitorDto(1, true), VisitorDto(2, false)),
+      visitors = listOf(VisitVisitorDto(1, true), VisitVisitorDto(2, false)),
       visitorSupport = VisitorSupportDto("additional info updated"),
       visitContact = ContactDto(name = "updated test user", telephone = "01234 567890", email = "test@example.com"),
     )
@@ -366,7 +366,7 @@ class UpdateVisitSummaryUtilTest {
     startTimestamp: LocalDateTime,
     endTimestamp: LocalDateTime,
     visitContact: ContactDto = ContactDto(name = "test", telephone = "01234 567890", email = "test@example.com"),
-    visitors: List<VisitorDto> = listOf(VisitorDto(1, true), VisitorDto(2, false)),
+    visitors: List<VisitVisitorDto> = listOf(VisitVisitorDto(1, true), VisitVisitorDto(2, false)),
     visitorSupport: VisitorSupportDto? = null,
   ): VisitDto = VisitDto(
     applicationReference = applicationReference,

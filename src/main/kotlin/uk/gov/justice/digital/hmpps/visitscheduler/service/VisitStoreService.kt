@@ -86,6 +86,10 @@ class VisitStoreService(
     val application = applicationService.getApplicationEntity(applicationReference)
 
     val existingBooking = visitRepository.findVisitByApplicationReference(application.reference)
+    if (existingBooking != null && existingBooking.visitStatus != BOOKED) {
+      LOG.info("Booking exists but isn't in the correct status of BOOKED - skipping update and returning 404")
+      throw VisitNotFoundException("No booked visit found for reference ${existingBooking.reference}")
+    }
 
     // application validity checks
     applicationValidationService.validateApplication(bookingRequestDto, application, existingBooking)

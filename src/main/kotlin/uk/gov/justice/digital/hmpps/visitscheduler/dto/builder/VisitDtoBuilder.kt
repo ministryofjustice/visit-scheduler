@@ -4,10 +4,11 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.ContactDto
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitAttendanceDetailsDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitExternalSystemDetailsDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitNoteDto
-import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitorDto
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitVisitorDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitorSupportDto
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
 import java.time.LocalDateTime
@@ -36,13 +37,14 @@ class VisitDtoBuilder {
       endTimestamp = visitEntity.sessionSlot.slotEnd,
       visitNotes = visitEntity.visitNotes.map { VisitNoteDto(it) },
       visitContact = ContactDto(visitEntity.visitContact!!),
-      visitors = visitEntity.visitors.map { VisitorDto(it) },
+      visitors = visitEntity.visitors.map { VisitVisitorDto(it.nomisPersonId, it.visitContact, it.attended) },
       visitorSupport = visitEntity.support?.let { VisitorSupportDto(it) },
       createdTimestamp = visitEntity.createTimestamp ?: LocalDateTime.now(),
       modifiedTimestamp = visitEntity.modifyTimestamp ?: LocalDateTime.now(),
       sessionTemplateReference = visitEntity.sessionSlot.sessionTemplateReference,
       userType = visitEntity.userType,
       visitExternalSystemDetails = visitEntity.visitExternalSystemDetails?.let { VisitExternalSystemDetailsDto(it) },
+      attendanceDetails = visitEntity.attendanceDetails?.let { VisitAttendanceDetailsDto(it) },
     )
   }
 
