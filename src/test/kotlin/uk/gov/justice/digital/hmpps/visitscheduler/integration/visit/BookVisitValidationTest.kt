@@ -4,6 +4,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT
@@ -805,12 +807,12 @@ class BookVisitValidationTest : IntegrationTestBase() {
     responseSpec.expectStatus().isOk
   }
 
-  @Test
-  fun `when prisoner is on remand and booked visits exceeds the remand limit for the week an exception is thrown - public service`() {
+  @ParameterizedTest
+  @CsvSource("BOOKED, AUTO_APPROVED, true", "COMPLETED, CONDUCTED, true", "COMPLETED, NOT_CONDUCTED, true", "CANCELLED, CANCELLED, false")
+  fun `remand weekly limit counts booked and completed visits - public service`(status: VisitStatus, subStatus: VisitSubStatus, limitReached: Boolean) {
     // Given
     prisonEntityHelper.create(prisonCode = remandPrisonCode, remandVisitLimitPerWeek = 2, weekStartDay = DayOfWeek.MONDAY)
-    val today = LocalDate.now()
-    val mondayVisitDate = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val mondayVisitDate = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY))
 
     prisonOffenderSearchMockServer.stubGetPrisonerByString(prisonerId = remandPrisonerId, prisonCode = remandPrisonCode, convictedStatus = "Remand")
     nonAssociationsApiMockServer.stubGetPrisonerNonAssociationEmpty(remandPrisonerId)
@@ -819,11 +821,10 @@ class BookVisitValidationTest : IntegrationTestBase() {
       prisonerId = remandPrisonerId,
       prisonCode = remandPrisonCode,
       userType = UserType.PUBLIC,
-      applicationDate = today,
+      applicationDate = mondayVisitDate.plusDays(3),
     )
 
-    // 2 visits booked for the week
-    createVisit(remandPrisonerId, remandPrisonCode, mondayVisitDate, VisitStatus.BOOKED)
+    createVisit(remandPrisonerId, remandPrisonCode, mondayVisitDate, status, visitSubStatus = subStatus)
     createVisit(remandPrisonerId, remandPrisonCode, mondayVisitDate.plusDays(1), VisitStatus.BOOKED)
 
     // 1 canceled visit for the week
@@ -835,11 +836,12 @@ class BookVisitValidationTest : IntegrationTestBase() {
     val responseSpec = callVisitBook(webTestClient, roleVisitSchedulerHttpHeaders, remandPrisonerApplicationInProgress.reference)
 
     // Then
-    responseSpec.expectStatus().isEqualTo(UNPROCESSABLE_CONTENT.value())
-
-    val validationErrorResponse = getValidationErrorResponse(responseSpec)
-    assertThat(validationErrorResponse.validationErrors.size).isEqualTo(1)
-    assertThat(validationErrorResponse.validationErrors).contains(APPLICATION_INVALID_REMAND_VISIT_LIMIT_FOR_WEEK_REACHED)
+    if (limitReached) {
+      responseSpec.expectStatus().isEqualTo(UNPROCESSABLE_CONTENT.value())
+      assertThat(getValidationErrorResponse(responseSpec).validationErrors).containsExactly(APPLICATION_INVALID_REMAND_VISIT_LIMIT_FOR_WEEK_REACHED)
+    } else {
+      responseSpec.expectStatus().isOk
+    }
   }
 
   @Test
@@ -2201,9 +2203,13 @@ class BookVisitValidationTest : IntegrationTestBase() {
     visitDate: LocalDate,
     visitStatus: VisitStatus,
     visitOrderRestrictionType: SessionTemplateVisitOrderRestrictionType = SessionTemplateVisitOrderRestrictionType.VO_PVO,
+    visitSubStatus: VisitSubStatus = when (visitStatus) {
+      VisitStatus.BOOKED -> VisitSubStatus.AUTO_APPROVED
+      VisitStatus.CANCELLED -> VisitSubStatus.CANCELLED
+      VisitStatus.COMPLETED -> VisitSubStatus.CONDUCTED
+    },
   ): Visit {
     val sessionTemplate = sessionTemplateEntityHelper.create(prisonCode = prisonCode, dayOfWeek = visitDate.dayOfWeek, visitOrderRestrictionType = visitOrderRestrictionType)
-    val visitSubStatus = if (visitStatus == VisitStatus.BOOKED) VisitSubStatus.AUTO_APPROVED else VisitSubStatus.CANCELLED
 
     val visit = visitEntityHelper.create(
       sessionTemplate = sessionTemplate,

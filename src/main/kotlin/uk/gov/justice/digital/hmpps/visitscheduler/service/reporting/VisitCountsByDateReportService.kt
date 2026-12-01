@@ -166,6 +166,10 @@ class VisitCountsByDateReportService(
     closedBookedVisitorsCount = visitCounts[Pair(VisitStatus.BOOKED, VisitRestriction.CLOSED)]?.visitorCount ?: 0,
     openCancelledCount = visitCounts[Pair(VisitStatus.CANCELLED, VisitRestriction.OPEN)]?.visitCount ?: 0,
     closedCancelledCount = visitCounts[Pair(VisitStatus.CANCELLED, VisitRestriction.CLOSED)]?.visitCount ?: 0,
+    openCompletedCount = visitCounts[Pair(VisitStatus.COMPLETED, VisitRestriction.OPEN)]?.visitCount ?: 0,
+    openCompletedVisitorsCount = visitCounts[Pair(VisitStatus.COMPLETED, VisitRestriction.OPEN)]?.visitorCount ?: 0,
+    closedCompletedCount = visitCounts[Pair(VisitStatus.COMPLETED, VisitRestriction.CLOSED)]?.visitCount ?: 0,
+    closedCompletedVisitorsCount = visitCounts[Pair(VisitStatus.COMPLETED, VisitRestriction.CLOSED)]?.visitorCount ?: 0,
     visitRoom = session.visitRoom,
   )
 

@@ -134,7 +134,7 @@ class SessionServiceRemandLimitTest {
       prisonerService.getPrisonerNonAssociationList(prisonerId),
     ).thenReturn(emptyList())
 
-    whenever(visitRepository.getBookedVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1))
+    whenever(visitRepository.getVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1))
 
     // When
     val sessions = sessionService.getAllVisitSessions(prisonCode, prisonerId, clientType = STAFF)
@@ -194,7 +194,7 @@ class SessionServiceRemandLimitTest {
     ).thenReturn(emptyList())
 
     whenever(visitRepository.hasActiveVisitForSessionSlot(any(), any(), anyOrNull())).thenReturn(false)
-    whenever(visitRepository.getBookedVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1))
+    whenever(visitRepository.getVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1))
 
     // When
     val sessions = sessionService.getAllVisitSessions(prisonCode, prisonerId, clientType = STAFF)
@@ -258,7 +258,7 @@ class SessionServiceRemandLimitTest {
     ).thenReturn(emptyList())
 
     whenever(visitRepository.hasActiveVisitForSessionSlot(any(), any(), anyOrNull())).thenReturn(false)
-    whenever(visitRepository.getBookedVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1, visit2))
+    whenever(visitRepository.getVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1, visit2))
 
     // When
     val sessions = sessionService.getAllVisitSessions(prisonCode, prisonerId, clientType = STAFF)
@@ -319,7 +319,7 @@ class SessionServiceRemandLimitTest {
     ).thenReturn(emptyList())
 
     whenever(visitRepository.hasActiveVisitForSessionSlot(any(), any(), anyOrNull())).thenReturn(false)
-    whenever(visitRepository.getBookedVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1))
+    whenever(visitRepository.getVisitsThatCountTowardsRemandLimit(any(), anyOrNull(), any(), anyOrNull())).thenReturn(listOf(visit1))
 
     // When
     val sessions = sessionService.getAllVisitSessions(prisonCode, prisonerId, clientType = STAFF)

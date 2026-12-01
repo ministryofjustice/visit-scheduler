@@ -46,6 +46,49 @@ class ReportVisitCountsTaskTelemetryTest : IntegrationTestBase() {
   }
 
   @Test
+  fun `completed-only sessions report visits and listed visitors separately from bookings`() {
+    val sessionTemplate = sessionTemplateEntityHelper.create(
+      prison = sessionTemplateDefault.prison,
+      validFromDate = reportDate.minusWeeks(1),
+      dayOfWeek = reportDate.dayOfWeek,
+    )
+    listOf(
+      Triple(VisitRestriction.OPEN, VisitSubStatus.CONDUCTED, 1),
+      Triple(VisitRestriction.CLOSED, VisitSubStatus.NOT_CONDUCTED, 2),
+    ).forEach { (restriction, subStatus, visitorCount) ->
+      val visit = visitEntityHelper.create(
+        visitStatus = VisitStatus.COMPLETED,
+        visitSubStatus = subStatus,
+        visitRestriction = restriction,
+        sessionTemplate = sessionTemplate,
+        slotDate = reportDate,
+      )
+      repeat(visitorCount) { visitEntityHelper.createVisitor(visit, it + 1L, false) }
+      visitEntityHelper.save(visit)
+    }
+
+    val report = reportingTask.getVisitCountsReportByDay().getValue(reportDate)
+      .mapNotNull { it.visitCountBySession }.single { it.sessionReference == sessionTemplate.reference }
+    Assertions.assertThat(report.openCompletedCount).isEqualTo(1)
+    Assertions.assertThat(report.openCompletedVisitorsCount).isEqualTo(1)
+    Assertions.assertThat(report.closedCompletedCount).isEqualTo(1)
+    Assertions.assertThat(report.closedCompletedVisitorsCount).isEqualTo(2)
+    Assertions.assertThat(report.openBookedCount).isZero()
+    Assertions.assertThat(report.closedBookedCount).isZero()
+
+    verify(telemetryClient).trackEvent(
+      eq("visit-counts-report"),
+      org.mockito.kotlin.argThat {
+        this["openCompleted"] == "1" &&
+          this["openCompletedVisitors"] == "1" &&
+          this["closedCompleted"] == "1" &&
+          this["closedCompletedVisitors"] == "2"
+      },
+      isNull(),
+    )
+  }
+
+  @Test
   fun `when active prisons with no sessions report date and prison details are sent`() {
     // Given
     prisonEntityHelper.create(sessionTemplateDefault.prison.code, activePrison = true, excludeDates = emptyList())

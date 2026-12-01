@@ -305,6 +305,10 @@ class TelemetryClientService(
         reportEvent["closedBookedVisitors"] = closedBookedVisitorsCount.toString()
         reportEvent["openCancelled"] = openCancelledCount.toString()
         reportEvent["closedCancelled"] = closedCancelledCount.toString()
+        reportEvent["openCompleted"] = openCompletedCount.toString()
+        reportEvent["openCompletedVisitors"] = openCompletedVisitorsCount.toString()
+        reportEvent["closedCompleted"] = closedCompletedCount.toString()
+        reportEvent["closedCompletedVisitors"] = closedCompletedVisitorsCount.toString()
         reportEvent["visitRoom"] = visitRoom
       }
     }

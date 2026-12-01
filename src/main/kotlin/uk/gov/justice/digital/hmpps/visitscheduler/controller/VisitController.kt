@@ -542,7 +542,7 @@ class VisitController(
   @PreAuthorize("hasRole('VISIT_SCHEDULER')")
   @GetMapping(VISIT_CONTROLLER_SEARCH_FUTURE_VISITS_PATH)
   @Operation(
-    summary = "Get future visits for a prisoner",
+    summary = "Get future (booked, cancelled and completed) visits for a prisoner",
     description = "Get future visits for given prisoner number",
     responses = [
       ApiResponse(

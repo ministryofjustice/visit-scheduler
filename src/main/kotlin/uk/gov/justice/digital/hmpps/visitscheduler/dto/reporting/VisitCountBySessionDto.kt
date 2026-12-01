@@ -36,6 +36,18 @@ data class VisitCountBySessionDto(
   @param:Schema(description = "count of closed visits cancelled on the session for that day", example = "1", required = true)
   var closedCancelledCount: Int,
 
+  @param:Schema(description = "Count of completed open visits", example = "1", required = true)
+  var openCompletedCount: Int,
+
+  @param:Schema(description = "Count of visitors listed on completed open visits", example = "3", required = true)
+  var openCompletedVisitorsCount: Int,
+
+  @param:Schema(description = "Count of completed closed visits", example = "1", required = true)
+  var closedCompletedCount: Int,
+
+  @param:Schema(description = "Count of visitors listed on completed closed visits", example = "3", required = true)
+  var closedCompletedVisitorsCount: Int,
+
   @param:Schema(description = "Visit Room name, if available", example = "Visit Room 1", required = true)
   var visitRoom: String,
 )
