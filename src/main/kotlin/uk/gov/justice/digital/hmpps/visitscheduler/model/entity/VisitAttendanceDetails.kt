@@ -36,4 +36,7 @@ class VisitAttendanceDetails(
 
   @Column
   var actualEndTime: LocalTime? = null,
+
+  @Column
+  var voRefund: Boolean? = null,
 )
