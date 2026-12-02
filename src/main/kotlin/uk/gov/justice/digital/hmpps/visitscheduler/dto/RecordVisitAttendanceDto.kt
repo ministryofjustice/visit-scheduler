@@ -2,6 +2,7 @@ package uk.gov.justice.digital.hmpps.visitscheduler.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.OutcomeStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
 import java.time.LocalTime
@@ -12,6 +13,9 @@ data class RecordVisitAttendanceDto(
   val visitSubStatus: VisitSubStatus,
   @param:Schema(description = "Reason for the visit completion outcome", required = true)
   val outcomeStatus: OutcomeStatus,
+  @param:Schema(description = "Username of the staff member recording attendance", required = true)
+  @field:NotBlank
+  val actionedBy: String,
   @field:Valid
   @param:Schema(description = "Individual visitor attendance; omitted visitors have unrecorded attendance")
   val visitors: List<VisitorAttendanceDto>? = null,

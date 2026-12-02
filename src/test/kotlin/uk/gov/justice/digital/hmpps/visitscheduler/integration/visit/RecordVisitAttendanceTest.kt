@@ -23,6 +23,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.helper.callPut
 import uk.gov.justice.digital.hmpps.visitscheduler.helper.callVisitByReference
+import uk.gov.justice.digital.hmpps.visitscheduler.helper.callVisitHistoryByReference
 import uk.gov.justice.digital.hmpps.visitscheduler.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.session.SessionSlot
@@ -32,6 +33,7 @@ import java.time.LocalTime
 
 @DisplayName("PUT $VISIT_COMPLETE")
 class RecordVisitAttendanceTest : IntegrationTestBase() {
+  private val staffUsername = "STAFF_USER"
   private lateinit var roleVisitSchedulerHttpHeaders: (HttpHeaders) -> Unit
 
   @BeforeEach
@@ -43,7 +45,6 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
   fun `conducted visit saves attendance and returns it through visit details`() {
     // Given
     val visit = createVisit(visitorIds = listOf(1, 2, 3))
-    val auditCount = eventAuditRepository.count()
     val attendance = conductedAttendance().copy(
       visitors = listOf(VisitorAttendanceDto(2, false), VisitorAttendanceDto(1, true)),
       search = VisitSearchDto(VisitSearchSubject.PRISONER, VisitSearchType.RUBDOWN_LEVEL_A),
@@ -76,7 +77,6 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     val savedVisit = getSavedVisit(visit.reference)
     assertThat(savedVisit.attendanceDetails).isEqualTo(completedVisit.attendanceDetails)
     assertThat(savedVisit.visitors).containsExactlyInAnyOrderElementsOf(completedVisit.visitors)
-    assertThat(eventAuditRepository.count()).isEqualTo(auditCount)
   }
 
   @ParameterizedTest
@@ -87,6 +87,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     val attendance = RecordVisitAttendanceDto(
       visitSubStatus = VisitSubStatus.NOT_CONDUCTED,
       outcomeStatus = OutcomeStatus.VISITOR_DID_NOT_ARRIVE,
+      actionedBy = staffUsername,
       visitors = listOf(VisitorAttendanceDto(1, false)),
       search = VisitSearchDto(VisitSearchSubject.VISITORS, VisitSearchType.RUBDOWN_LEVEL_A),
       voRefund = voRefund,
@@ -107,10 +108,10 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
 
   @ParameterizedTest
   @CsvSource("CONDUCTED,COMPLETED_NORMALLY", "NOT_CONDUCTED,NOT_RECORDED")
-  fun `only substatus and outcome are required`(subStatus: VisitSubStatus, outcome: OutcomeStatus) {
+  fun `only substatus outcome and staff username are required`(subStatus: VisitSubStatus, outcome: OutcomeStatus) {
     val visit = createVisit(visitorIds = listOf(1))
 
-    val response = recordAttendance(visit.reference, RecordVisitAttendanceDto(subStatus, outcome))
+    val response = recordAttendance(visit.reference, RecordVisitAttendanceDto(subStatus, outcome, staffUsername))
 
     response.expectStatus().isOk
     val completedVisit = getVisitDto(response)
@@ -139,6 +140,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     val replacement = RecordVisitAttendanceDto(
       VisitSubStatus.NOT_CONDUCTED,
       OutcomeStatus.PRISONER_REFUSED_TO_ATTEND,
+      actionedBy = "CORRECTING_STAFF_USER",
       voRefund = false,
     )
     val response = recordAttendance(visit.reference, replacement)
@@ -148,6 +150,13 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     assertThat(completedVisit.visitSubStatus).isEqualTo(VisitSubStatus.NOT_CONDUCTED)
     assertThat(completedVisit.attendanceDetails).isEqualTo(VisitAttendanceDetailsDto(voRefund = false))
     assertThat(completedVisit.visitors).containsExactly(VisitVisitorDto(1, visitContact = false, attended = null))
+
+    callVisitHistoryByReference(webTestClient, visit.reference, roleVisitSchedulerHttpHeaders)
+      .expectStatus().isOk
+      .expectBody()
+      .jsonPath("$[*].type").isEqualTo(listOf("COMPLETED_VISIT", "COMPLETED_VISIT", "COMPLETED_VISIT"))
+      .jsonPath("$[*].actionedBy.userName").isEqualTo(listOf(staffUsername, staffUsername, replacement.actionedBy))
+      .jsonPath("$[*].actionedBy.userType").isEqualTo(listOf("STAFF", "STAFF", "STAFF"))
 
     recordAttendance(visit.reference, replacement.copy(voRefund = null)).expectStatus().isOk
     val savedVisit = getSavedVisit(visit.reference)
@@ -210,7 +219,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
   fun `invalid outcome pairings and substatuses do not complete the visit`(subStatus: VisitSubStatus, outcome: OutcomeStatus) {
     val visit = createVisit()
 
-    recordAttendance(visit.reference, RecordVisitAttendanceDto(subStatus, outcome))
+    recordAttendance(visit.reference, RecordVisitAttendanceDto(subStatus, outcome, staffUsername))
       .expectStatus().isBadRequest
 
     assertStillBooked(visit)
@@ -238,15 +247,17 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
   @ParameterizedTest
   @ValueSource(
     strings = [
-      """{"outcomeStatus":"COMPLETED_NORMALLY"}""",
-      """{"visitSubStatus":"CONDUCTED"}""",
-      """{"visitSubStatus":null,"outcomeStatus":"COMPLETED_NORMALLY"}""",
-      """{"visitSubStatus":"UNKNOWN","outcomeStatus":"COMPLETED_NORMALLY"}""",
-      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","actualStartTime":"25:00:00"}""",
-      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","visitors":[{"nomisPersonId":-1}]}""",
-      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","search":{"subject":"PRISONER"}}""",
-      """{"visitSubStatus":"NOT_CONDUCTED","outcomeStatus":"NOT_RECORDED","search":{"subject":"VISITORS"}}""",
-      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","search":{"subject":"VISITORS","type":null}}""",
+      """{"actionedBy":"STAFF_USER","outcomeStatus":"COMPLETED_NORMALLY"}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"CONDUCTED"}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":null,"outcomeStatus":"COMPLETED_NORMALLY"}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"UNKNOWN","outcomeStatus":"COMPLETED_NORMALLY"}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","actualStartTime":"25:00:00"}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","visitors":[{"nomisPersonId":-1}]}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","search":{"subject":"PRISONER"}}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"NOT_CONDUCTED","outcomeStatus":"NOT_RECORDED","search":{"subject":"VISITORS"}}""",
+      """{"actionedBy":"STAFF_USER","visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","search":{"subject":"VISITORS","type":null}}""",
+      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY"}""",
+      """{"actionedBy":" ","visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY"}""",
     ],
   )
   fun `invalid request fields return bad request`(body: String) {
@@ -258,6 +269,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     }.expectStatus().isBadRequest
 
     assertStillBooked(visit)
+    assertThat(eventAuditRepository.findAllByBookingReference(visit.reference)).isEmpty()
   }
 
   @Test
@@ -266,7 +278,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     val invalidRequests = listOf(
       conductedAttendance().copy(voRefund = true),
       conductedAttendance().copy(actualStartTime = LocalTime.of(14, 0), actualEndTime = LocalTime.of(13, 0)),
-      RecordVisitAttendanceDto(VisitSubStatus.NOT_CONDUCTED, OutcomeStatus.NOT_RECORDED, actualEndTime = LocalTime.of(14, 0)),
+      RecordVisitAttendanceDto(VisitSubStatus.NOT_CONDUCTED, OutcomeStatus.NOT_RECORDED, staffUsername, actualEndTime = LocalTime.of(14, 0)),
     )
 
     invalidRequests.forEach {
@@ -308,7 +320,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
     }
   }
 
-  private fun conductedAttendance() = RecordVisitAttendanceDto(VisitSubStatus.CONDUCTED, OutcomeStatus.COMPLETED_NORMALLY)
+  private fun conductedAttendance() = RecordVisitAttendanceDto(VisitSubStatus.CONDUCTED, OutcomeStatus.COMPLETED_NORMALLY, staffUsername)
 
   private fun recordAttendance(
     reference: String,

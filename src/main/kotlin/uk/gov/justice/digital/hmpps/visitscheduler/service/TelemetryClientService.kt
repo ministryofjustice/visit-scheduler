@@ -34,6 +34,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvent
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_BOOKED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_CANCELLED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_CHANGED_EVENT
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_COMPLETED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_REQUESTED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_REQUEST_APPROVED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_REQUEST_REJECTED_EVENT
@@ -92,6 +93,29 @@ class TelemetryClientService(
     trackEvent(
       eventType,
       createBookedVisitTrackData(null, bookedVisitDto, eventAuditDto, false, bookingRequestDto?.visitorDetails),
+    )
+  }
+
+  fun trackVisitCompletedEvent(visit: VisitDto, isUpdate: Boolean) {
+    val visitorsByAttendance = visit.visitors.groupingBy { it.attended }.eachCount()
+    val details = visit.attendanceDetails
+    trackEvent(
+      VISIT_COMPLETED_EVENT,
+      mapOf(
+        "bookingReference" to visit.reference,
+        "visitStatus" to visit.visitStatus.name,
+        "visitSubStatus" to visit.visitSubStatus.name,
+        "isUpdate" to isUpdate.toString(),
+        "visitorsAttendedCount" to visitorsByAttendance.getOrDefault(true, 0).toString(),
+        "visitorsDidNotAttendCount" to visitorsByAttendance.getOrDefault(false, 0).toString(),
+        "visitorsAttendanceNotRecordedCount" to visitorsByAttendance.getOrDefault(null, 0).toString(),
+        "outcomeStatus" to (visit.outcomeStatus?.name).toString(),
+        "searchSubject" to (details?.search?.subject?.name).toString(),
+        "searchType" to (details?.search?.type?.name).toString(),
+        "actualStartTime" to (details?.actualStartTime).toString(),
+        "actualEndTime" to (details?.actualEndTime).toString(),
+        "voRefund" to (details?.voRefund).toString(),
+      ),
     )
   }
 

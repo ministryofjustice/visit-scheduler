@@ -4,6 +4,7 @@ enum class TelemetryVisitEvents(val eventName: String) {
   VISIT_SLOT_RESERVED_EVENT("visit-slot-reserved"),
   VISIT_CHANGED_EVENT("visit-changed"),
   VISIT_BOOKED_EVENT("visit-booked"),
+  VISIT_COMPLETED_EVENT("visit-completed"),
   VISIT_REQUESTED_EVENT("visit-requested"),
   VISIT_REQUEST_APPROVED_EVENT("visit-request-approved"),
   VISIT_REQUEST_REJECTED_EVENT("visit-request-rejected"),
