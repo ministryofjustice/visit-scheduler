@@ -14,11 +14,14 @@ data class VisitAttendanceDetailsDto(
   val actualStartTime: LocalTime? = null,
   @param:Schema(description = "Actual local end time", type = "string", example = "14:30:00")
   val actualEndTime: LocalTime? = null,
+  @param:Schema(description = "Whether a visiting-order refund was requested; null if not recorded")
+  val voRefund: Boolean? = null,
 ) {
   constructor(entity: VisitAttendanceDetails) : this(
     search = entity.searchSubject?.let { VisitSearchDto(it, entity.searchType) },
     actualStartTime = entity.actualStartTime,
     actualEndTime = entity.actualEndTime,
+    voRefund = entity.voRefund,
   )
 }
 
