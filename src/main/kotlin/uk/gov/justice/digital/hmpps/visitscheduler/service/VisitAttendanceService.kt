@@ -68,8 +68,8 @@ class VisitAttendanceService(
     if (!approvedBooking && visit.visitStatus != VisitStatus.COMPLETED) {
       throw ValidationException("Visit ${visit.reference} is not eligible for attendance recording")
     }
-    if (approvedBooking && !visit.sessionSlot.slotEnd.isBefore(LocalDateTime.now())) {
-      throw ValidationException("Visit ${visit.reference} cannot be completed before its scheduled end time has passed")
+    if (approvedBooking && visit.sessionSlot.slotStart.isAfter(LocalDateTime.now())) {
+      throw ValidationException("Attendance cannot be recorded for visit ${visit.reference} before its scheduled start time")
     }
 
     val allowedOutcomes = when (attendance.visitSubStatus) {

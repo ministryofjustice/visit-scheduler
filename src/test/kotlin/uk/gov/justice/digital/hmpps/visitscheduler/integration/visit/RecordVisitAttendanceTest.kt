@@ -25,7 +25,9 @@ import uk.gov.justice.digital.hmpps.visitscheduler.helper.callPut
 import uk.gov.justice.digital.hmpps.visitscheduler.helper.callVisitByReference
 import uk.gov.justice.digital.hmpps.visitscheduler.integration.IntegrationTestBase
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
+import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.session.SessionSlot
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 @DisplayName("PUT $VISIT_COMPLETE")
@@ -170,14 +172,31 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
   }
 
   @Test
-  fun `a booked visit cannot be completed before its scheduled end time has passed`() {
+  fun `attendance cannot be recorded before a booked visit starts`() {
     val visit = createVisit(slotDate = LocalDate.now().plusDays(1))
 
     val response = recordAttendance(visit.reference, conductedAttendance())
 
     response.expectStatus().isBadRequest
-    assertThat(getErrorResponse(response).developerMessage).contains("scheduled end time has passed")
+    assertThat(getErrorResponse(response).developerMessage).contains("before its scheduled start time")
     assertStillBooked(visit)
+  }
+
+  @Test
+  fun `attendance can be recorded after a booked visit starts and before it ends`() {
+    val visit = createVisit()
+    val now = LocalDateTime.now()
+    val slotStart = now.minusMinutes(30)
+    val slot = testSessionSlotRepository.saveAndFlush(
+      SessionSlot(sessionTemplateDefault.reference, visit.prisonId, slotStart.toLocalDate(), slotStart, now.plusMinutes(30)),
+    )
+    visit.sessionSlot = slot
+    visit.sessionSlotId = slot.id
+    visitEntityHelper.save(visit)
+
+    recordAttendance(visit.reference, conductedAttendance()).expectStatus().isOk
+
+    assertThat(getSavedVisit(visit.reference).visitStatus).isEqualTo(VisitStatus.COMPLETED)
   }
 
   @ParameterizedTest

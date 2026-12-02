@@ -30,7 +30,7 @@ class VisitAttendanceController(private val visitAttendanceService: VisitAttenda
   @PutMapping(VISIT_COMPLETE)
   @Operation(
     summary = "Record visit attendance",
-    description = "Complete an approved booking after its scheduled end time or replace attendance for a completed visit. Omitted optional details are cleared.",
+    description = "Record attendance for an approved booking once the scheduled visit has begun, or replace attendance for a completed visit. Omitted optional details are cleared.",
     responses = [
       ApiResponse(responseCode = "200", description = "Attendance recorded"),
       ApiResponse(
