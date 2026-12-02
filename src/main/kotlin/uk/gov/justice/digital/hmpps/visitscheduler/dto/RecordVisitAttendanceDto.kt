@@ -2,7 +2,6 @@ package uk.gov.justice.digital.hmpps.visitscheduler.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
-import jakarta.validation.constraints.Positive
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.OutcomeStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
 import java.time.LocalTime
@@ -23,13 +22,12 @@ data class RecordVisitAttendanceDto(
   val actualStartTime: LocalTime? = null,
   @param:Schema(description = "Actual local end time", type = "string", example = "14:30:00")
   val actualEndTime: LocalTime? = null,
-  @param:Schema(description = "Whether a visiting-order refund was requested; recording this flag does not issue a refund")
+  @param:Schema(description = "Whether a visiting-order refund is requested")
   val voRefund: Boolean? = null,
 )
 
 @Schema(description = "Attendance for an individual visitor on the visit")
 data class VisitorAttendanceDto(
-  @field:Positive
   @param:Schema(description = "Identifier for this visitor (Person in NOMIS)", example = "5871791", required = true)
   val nomisPersonId: Long,
   @param:Schema(description = "Whether the visitor attended; null if not recorded", example = "false")
