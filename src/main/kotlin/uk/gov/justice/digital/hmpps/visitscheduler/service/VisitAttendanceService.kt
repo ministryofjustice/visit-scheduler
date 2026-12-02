@@ -92,6 +92,11 @@ class VisitAttendanceService(
       throw ValidationException("Outcome ${attendance.outcomeStatus} is not valid for ${attendance.visitSubStatus}")
     }
 
+    val search = attendance.search
+    if (search != null && search.type == null) {
+      throw ValidationException("Search type is required when search details are provided")
+    }
+
     val visitorIds = attendance.visitors.orEmpty().map { it.nomisPersonId }
     if (visitorIds.distinct().size != visitorIds.size) {
       throw ValidationException("Visitor attendance must not contain duplicate visitor IDs")

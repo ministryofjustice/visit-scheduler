@@ -16,7 +16,7 @@ data class RecordVisitAttendanceDto(
   @param:Schema(description = "Individual visitor attendance; omitted visitors have unrecorded attendance")
   val visitors: List<VisitorAttendanceDto>? = null,
   @field:Valid
-  @param:Schema(description = "Search carried out in connection with the visit")
+  @param:Schema(description = "Optional search details. If provided, both subject and type are required.")
   val search: VisitSearchDto? = null,
   @param:Schema(description = "Actual local start time", type = "string", example = "13:45:00")
   val actualStartTime: LocalTime? = null,

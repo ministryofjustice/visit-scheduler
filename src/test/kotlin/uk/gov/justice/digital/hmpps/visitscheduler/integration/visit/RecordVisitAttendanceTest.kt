@@ -88,7 +88,7 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
       visitSubStatus = VisitSubStatus.NOT_CONDUCTED,
       outcomeStatus = OutcomeStatus.VISITOR_DID_NOT_ARRIVE,
       visitors = listOf(VisitorAttendanceDto(1, false)),
-      search = VisitSearchDto(VisitSearchSubject.VISITORS),
+      search = VisitSearchDto(VisitSearchSubject.VISITORS, VisitSearchType.RUBDOWN_LEVEL_A),
       voRefund = voRefund,
     )
 
@@ -244,6 +244,9 @@ class RecordVisitAttendanceTest : IntegrationTestBase() {
       """{"visitSubStatus":"UNKNOWN","outcomeStatus":"COMPLETED_NORMALLY"}""",
       """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","actualStartTime":"25:00:00"}""",
       """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","visitors":[{"nomisPersonId":-1}]}""",
+      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","search":{"subject":"PRISONER"}}""",
+      """{"visitSubStatus":"NOT_CONDUCTED","outcomeStatus":"NOT_RECORDED","search":{"subject":"VISITORS"}}""",
+      """{"visitSubStatus":"CONDUCTED","outcomeStatus":"COMPLETED_NORMALLY","search":{"subject":"VISITORS","type":null}}""",
     ],
   )
   fun `invalid request fields return bad request`(body: String) {
