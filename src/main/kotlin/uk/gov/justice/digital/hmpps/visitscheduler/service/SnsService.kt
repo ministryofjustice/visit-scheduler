@@ -37,6 +37,8 @@ class SnsService(
     const val EVENT_PRISON_VISIT_VERSION = 1
     const val EVENT_PRISON_VISIT_BOOKED = "prison-visit.booked"
     const val EVENT_PRISON_VISIT_BOOKED_DESC = "Prison Visit Booked"
+    const val EVENT_PRISON_VISIT_COMPLETED = "prison-visit.completed"
+    const val EVENT_PRISON_VISIT_COMPLETED_DESC = "Prison Visit Completed"
     const val EVENT_PRISON_CHANGED_VISIT = "prison-visit.changed"
     const val EVENT_PRISON_CHANGED_VISIT_DESC = "Prison Visit Changed"
     const val EVENT_PRISON_VISIT_CANCELLED = "prison-visit.cancelled"
@@ -53,6 +55,7 @@ class SnsService(
 
   fun sendVisitBookedEvent(visit: SnsDomainEventPublishDto) {
     publishToDomainEventsTopic(
+      visit.reference,
       HMPPSDomainEvent(
         eventType = EVENT_PRISON_VISIT_BOOKED,
         version = EVENT_PRISON_VISIT_VERSION,
@@ -68,8 +71,28 @@ class SnsService(
     )
   }
 
+  fun sendVisitCompletedEvent(visit: SnsDomainEventPublishDto, voRefund: Boolean) {
+    publishToDomainEventsTopic(
+      visit.reference,
+      HMPPSDomainEvent(
+        eventType = EVENT_PRISON_VISIT_COMPLETED,
+        version = EVENT_PRISON_VISIT_VERSION,
+        description = EVENT_PRISON_VISIT_COMPLETED_DESC,
+        occurredAt = visit.modifiedTimestamp.toOffsetDateFormat(),
+        prisonerId = visit.prisonerId,
+        additionalInformation = CompletedVisitAdditionalInformation(
+          visitReference = visit.reference,
+          eventAuditId = visit.eventAuditId,
+          visitType = visit.visitType,
+          voRefund = voRefund,
+        ),
+      ),
+    )
+  }
+
   fun sendVisitCancelledEvent(visit: SnsDomainEventPublishDto) {
     publishToDomainEventsTopic(
+      visit.reference,
       HMPPSDomainEvent(
         eventType = EVENT_PRISON_VISIT_CANCELLED,
         version = EVENT_PRISON_VISIT_VERSION,
@@ -85,7 +108,7 @@ class SnsService(
     )
   }
 
-  private fun publishToDomainEventsTopic(payloadEvent: HMPPSDomainEvent) {
+  private fun publishToDomainEventsTopic(reference: String, payloadEvent: HMPPSDomainEvent<*>) {
     if (!snsEventsEnabled) {
       log.info("Publish to domain events topic Disabled : {payloadEvent}")
       return
@@ -100,7 +123,7 @@ class SnsService(
 
       telemetryClient.trackEvent(
         "${payloadEvent.eventType}-domain-event",
-        mapOf("messageId" to result.messageId(), "reference" to payloadEvent.additionalInformation.reference),
+        mapOf("messageId" to result.messageId(), "reference" to reference),
         null,
       )
     } catch (e: Throwable) {
@@ -112,6 +135,7 @@ class SnsService(
 
   fun sendChangedVisitBookedEvent(visit: SnsDomainEventPublishDto) {
     publishToDomainEventsTopic(
+      visit.reference,
       HMPPSDomainEvent(
         eventType = EVENT_PRISON_CHANGED_VISIT,
         version = EVENT_PRISON_VISIT_VERSION,
@@ -129,6 +153,7 @@ class SnsService(
 
   fun sendVisitRequestApprovedEvent(details: SnsDomainEventPublishDto) {
     publishToDomainEventsTopic(
+      details.reference,
       HMPPSDomainEvent(
         eventType = EVENT_PRISON_VISIT_REQUEST_APPROVED,
         version = EVENT_PRISON_VISIT_VERSION,
@@ -151,13 +176,20 @@ internal data class AdditionalInformation(
   val visitType: VisitType,
 )
 
-internal data class HMPPSDomainEvent(
+internal data class CompletedVisitAdditionalInformation(
+  val visitReference: String,
+  val eventAuditId: Long,
+  val visitType: VisitType,
+  val voRefund: Boolean,
+)
+
+internal data class HMPPSDomainEvent<T>(
   val eventType: String,
   val version: Int,
   val description: String,
   val occurredAt: String,
   val prisonerId: String,
-  val additionalInformation: AdditionalInformation,
+  val additionalInformation: T,
 )
 
 class PublishEventException(message: String? = null, cause: Throwable? = null) :

@@ -38,6 +38,11 @@ channels:
       bindings:
         sns:
           is: notification service
+  prison-visit.completed:
+    description: Published each time attendance is recorded or corrected.
+    publish:
+      message:
+        $ref: '#/components/messages/visit-completed-event'
   prison-visit.changed:
     description: Prison Visit Changed
     publish:
@@ -59,28 +64,47 @@ components:
     visit-event:
       payload:
         $ref: '#/components/schemas/VisitEvent'
+    visit-completed-event:
+      payload:
+        $ref: '#/components/schemas/CompletedVisitEvent'
   schemas:
     VisitEvent:
+      allOf:
+        - $ref: '#/components/schemas/VisitEventMetadata'
+        - type: object
+          properties:
+            additionalInformation:
+              $ref: '#/components/schemas/AdditionalInformation'
+    CompletedVisitEvent:
+      allOf:
+        - $ref: '#/components/schemas/VisitEventMetadata'
+        - type: object
+          required: [additionalInformation]
+          properties:
+            eventType:
+              enum: [prison-visit.completed]
+            additionalInformation:
+              $ref: '#/components/schemas/CompletedVisitAdditionalInformation'
+    VisitEventMetadata:
       type: object
       description: Visit Event Object
+      required: [eventType, version, description, occurredAt, prisonerId]
       properties:
           eventType:
             $ref: '#/components/schemas/VisitEventType'
           version:
             type: integer
             description: Event signature version
-          detailUrl:
+          description:
             type: string
-            description: Location of further details
-          occuredAt:
+            description: Description of the event
+          occurredAt:
             type: string
-            format: datetime
+            format: date-time
             description: Timestamp this event occurred
           prisonerId:
             type: string
             description: Id of prisoner being visited
-          additionalInformation:
-            $ref: '#/components/schemas/AdditionalInformation'
     AdditionalInformation:
       type: object
       description: Additional Information for this visit event. Consumers of social visits must filter on visitType to exclude SOCIAL_VIDEO visits where appropriate.
@@ -98,6 +122,22 @@ components:
           description: Unique identifier for event audit entry related to visit
         visitType:
           $ref: '#/components/schemas/VisitType'
+    CompletedVisitAdditionalInformation:
+      type: object
+      required: [visitReference, eventAuditId, visitType, voRefund]
+      properties:
+        visitReference:
+          type: string
+          description: Unique identifier for this visit
+        eventAuditId:
+          type: integer
+          format: int64
+          description: Identifier of the audit entry for this attendance submission
+        visitType:
+          $ref: '#/components/schemas/VisitType'
+        voRefund:
+          type: boolean
+          description: True only when the submission explicitly requests a visiting-order refund
     VisitType:
       type: string
       description: Visit Type
@@ -110,5 +150,6 @@ components:
       enum:
         - prison-visit.booked
         - prison-visit.cancelled
+        - prison-visit.completed
         - prison-visit.changed
         - prison-visit-request.approved
