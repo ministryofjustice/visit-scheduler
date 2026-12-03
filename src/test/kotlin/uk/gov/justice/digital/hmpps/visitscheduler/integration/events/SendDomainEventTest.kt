@@ -143,10 +143,11 @@ class SendDomainEventTest : IntegrationTestBase() {
 
     @Test
     fun `each attendance submission sends the completion event and attendance telemetry`() {
+      val visitDate = LocalDate.now().minusDays(1)
       val visit = visitEntityHelper.create(
         visitStatus = BOOKED,
         visitSubStatus = VisitSubStatus.AUTO_APPROVED,
-        slotDate = LocalDate.now().minusDays(1),
+        slotDate = visitDate,
         sessionTemplate = sessionTemplateDefault,
         visitContact = ContactDto("Test contact", null, null),
       )
@@ -210,8 +211,8 @@ class SendDomainEventTest : IntegrationTestBase() {
             "visitorsAttendanceNotRecordedCount" to "1",
             "prisonerSearch" to "FULL_SEARCH",
             "visitorSearch" to "NOT_ENTERED",
-            "startTimeRecorded" to "13:05",
-            "endTimeRecorded" to "13:55",
+            "startTimeRecorded" to "${visitDate}T13:05:00",
+            "endTimeRecorded" to "${visitDate}T13:55:00",
             "balanceReimbursed" to "null",
           )
         } else {

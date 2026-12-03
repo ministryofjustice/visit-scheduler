@@ -101,6 +101,7 @@ class TelemetryClientService(
   fun trackVisitCompletedEvent(visit: VisitDto, requestDto: RecordVisitAttendanceDto, isUpdate: Boolean) {
     val details = visit.attendanceDetails
     val search = details?.search
+    val visitDate = visit.startTimestamp.toLocalDate()
 
     val visitorsByAttendance = visit.visitors.groupingBy { it.attended }.eachCount()
     val attendanceByVisitor: Map<String, Boolean?> =
@@ -124,8 +125,8 @@ class TelemetryClientService(
         "outcomeStatus" to (visit.outcomeStatus?.name).toString(),
         "prisonerSearch" to (search?.takeIf { it.subject == VisitSearchSubject.PRISONER }?.type?.name ?: "NOT_ENTERED"),
         "visitorSearch" to (search?.takeIf { it.subject == VisitSearchSubject.VISITORS }?.type?.name ?: "NOT_ENTERED"),
-        "startTimeRecorded" to (details?.actualStartTime).toString(),
-        "endTimeRecorded" to (details?.actualEndTime).toString(),
+        "startTimeRecorded" to (details?.actualStartTime?.let { formatDateTimeToString(visitDate.atTime(it)) } ?: "null"),
+        "endTimeRecorded" to (details?.actualEndTime?.let { formatDateTimeToString(visitDate.atTime(it)) } ?: "null"),
         "balanceReimbursed" to (details?.voRefund).toString(),
       ),
     )
