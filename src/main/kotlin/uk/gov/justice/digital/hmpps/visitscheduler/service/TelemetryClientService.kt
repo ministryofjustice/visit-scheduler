@@ -12,6 +12,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.BookingRequestDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.BookingRequestVisitorDetailsDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.ExcludeDateDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.PrisonDto
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.RecordVisitAttendanceDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.UpdatePrisonDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.VisitVisitorDto
@@ -40,6 +41,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvent
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_REQUEST_REJECTED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.TelemetryVisitEvents.VISIT_SLOT_RESERVED_EVENT
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.UnFlagEventReason
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSearchSubject
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.reporting.OverbookedSessionsDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.reporting.SessionVisitCountsByDateDto
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.sessions.AdditionalSessionConflictInfoDto
@@ -96,25 +98,36 @@ class TelemetryClientService(
     )
   }
 
-  fun trackVisitCompletedEvent(visit: VisitDto, isUpdate: Boolean) {
-    val visitorsByAttendance = visit.visitors.groupingBy { it.attended }.eachCount()
+  fun trackVisitCompletedEvent(visit: VisitDto, requestDto: RecordVisitAttendanceDto, isUpdate: Boolean) {
     val details = visit.attendanceDetails
+    val search = details?.search
+    val visitDate = visit.startTimestamp.toLocalDate()
+
+    val visitorsByAttendance = visit.visitors.groupingBy { it.attended }.eachCount()
+    val attendanceByVisitor: Map<String, Boolean?> =
+      visit.visitors.associate { it.nomisPersonId.toString() to it.attended }
+
     trackEvent(
       VISIT_COMPLETED_EVENT,
       mapOf(
-        "bookingReference" to visit.reference,
+        "reference" to visit.reference,
+        "visitType" to visit.visitType.name,
+        "prisonId" to visit.prisonCode,
+        "prisonerId" to visit.prisonerId,
         "visitStatus" to visit.visitStatus.name,
         "visitSubStatus" to visit.visitSubStatus.name,
-        "isUpdate" to isUpdate.toString(),
+        "isUpdated" to isUpdate.toString(),
+        "visitorAttendance" to objectMapper.writeValueAsString(attendanceByVisitor),
+        "actionedBy" to requestDto.actionedBy,
         "visitorsAttendedCount" to visitorsByAttendance.getOrDefault(true, 0).toString(),
         "visitorsDidNotAttendCount" to visitorsByAttendance.getOrDefault(false, 0).toString(),
         "visitorsAttendanceNotRecordedCount" to visitorsByAttendance.getOrDefault(null, 0).toString(),
         "outcomeStatus" to (visit.outcomeStatus?.name).toString(),
-        "searchSubject" to (details?.search?.subject?.name).toString(),
-        "searchType" to (details?.search?.type?.name).toString(),
-        "actualStartTime" to (details?.actualStartTime).toString(),
-        "actualEndTime" to (details?.actualEndTime).toString(),
-        "voRefund" to (details?.voRefund).toString(),
+        "prisonerSearch" to (search?.takeIf { it.subject == VisitSearchSubject.PRISONER }?.type?.name ?: "NOT_ENTERED"),
+        "visitorSearch" to (search?.takeIf { it.subject == VisitSearchSubject.VISITORS }?.type?.name ?: "NOT_ENTERED"),
+        "startTimeRecorded" to (details?.actualStartTime?.let { formatDateTimeToString(visitDate.atTime(it)) } ?: "null"),
+        "endTimeRecorded" to (details?.actualEndTime?.let { formatDateTimeToString(visitDate.atTime(it)) } ?: "null"),
+        "balanceReimbursed" to (details?.voRefund).toString(),
       ),
     )
   }

@@ -14,7 +14,7 @@ class VisitAttendanceService(
   fun recordAttendance(reference: String, attendance: RecordVisitAttendanceDto): VisitDto {
     val savedAttendance = visitAttendanceStoreService.recordAttendance(reference, attendance)
 
-    telemetryClientService.trackVisitCompletedEvent(savedAttendance.visit, savedAttendance.isUpdate)
+    telemetryClientService.trackVisitCompletedEvent(savedAttendance.visit, attendance, savedAttendance.isUpdate)
     snsService.sendVisitCompletedEvent(
       SnsDomainEventPublishDto(
         reference = savedAttendance.visit.reference,
