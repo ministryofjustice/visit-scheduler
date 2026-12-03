@@ -124,9 +124,9 @@ components:
           $ref: '#/components/schemas/VisitType'
     CompletedVisitAdditionalInformation:
       type: object
-      required: [visitReference, eventAuditId, visitType, voRefund]
+      required: [reference, eventAuditId, visitType, voRefund, isUpdate]
       properties:
-        visitReference:
+        reference:
           type: string
           description: Unique identifier for this visit
         eventAuditId:
@@ -138,6 +138,9 @@ components:
         voRefund:
           type: boolean
           description: True only when the submission explicitly requests a visiting-order refund
+        isUpdate:
+          type: boolean
+          description: False for the first attendance submission; true for every subsequent submission for the same visit
     VisitType:
       type: string
       description: Visit Type
