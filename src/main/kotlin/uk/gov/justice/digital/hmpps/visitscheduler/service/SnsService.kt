@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.visitscheduler.service
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import com.microsoft.applicationinsights.TelemetryClient
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -71,7 +72,7 @@ class SnsService(
     )
   }
 
-  fun sendVisitCompletedEvent(visit: SnsDomainEventPublishDto, voRefund: Boolean) {
+  fun sendVisitCompletedEvent(visit: SnsDomainEventPublishDto, voRefund: Boolean, isUpdate: Boolean) {
     publishToDomainEventsTopic(
       visit.reference,
       HMPPSDomainEvent(
@@ -81,10 +82,11 @@ class SnsService(
         occurredAt = visit.modifiedTimestamp.toOffsetDateFormat(),
         prisonerId = visit.prisonerId,
         additionalInformation = CompletedVisitAdditionalInformation(
-          visitReference = visit.reference,
+          reference = visit.reference,
           eventAuditId = visit.eventAuditId,
           visitType = visit.visitType,
           voRefund = voRefund,
+          isUpdate = isUpdate,
         ),
       ),
     )
@@ -177,10 +179,12 @@ internal data class AdditionalInformation(
 )
 
 internal data class CompletedVisitAdditionalInformation(
-  val visitReference: String,
+  val reference: String,
   val eventAuditId: Long,
   val visitType: VisitType,
   val voRefund: Boolean,
+  @get:JsonProperty("isUpdate")
+  val isUpdate: Boolean,
 )
 
 internal data class HMPPSDomainEvent<T>(

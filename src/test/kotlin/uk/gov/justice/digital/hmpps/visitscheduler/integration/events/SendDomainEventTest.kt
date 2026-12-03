@@ -185,7 +185,15 @@ class SendDomainEventTest : IntegrationTestBase() {
           .isCloseTo(audit.createTimestamp, within(1, MILLIS))
         assertThat(event["additionalInformation"]).isEqualTo(
           objectMapper.readTree(
-            """{"visitReference":"${visit.reference}","eventAuditId":${audit.id},"visitType":"${visit.visitType}","voRefund":${submission.voRefund == true}}""",
+            """
+            {
+              "reference": "${visit.reference}",
+              "eventAuditId": ${audit.id},
+              "visitType": "${visit.visitType}",
+              "voRefund": ${submission.voRefund == true},
+              "isUpdate": ${index > 0}
+            }
+            """.trimIndent(),
           ),
         )
 

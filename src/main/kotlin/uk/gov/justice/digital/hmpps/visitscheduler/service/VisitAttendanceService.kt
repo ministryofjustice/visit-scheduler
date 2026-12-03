@@ -25,6 +25,7 @@ class VisitAttendanceService(
         visitType = savedAttendance.visit.visitType,
       ),
       voRefund = attendance.voRefund == true,
+      isUpdate = savedAttendance.isUpdate,
     )
 
     return savedAttendance.visit
