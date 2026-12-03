@@ -12,6 +12,7 @@ import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.OutcomeStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.UserType
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitStatus
 import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitSubStatus
+import uk.gov.justice.digital.hmpps.visitscheduler.dto.enums.VisitType
 import uk.gov.justice.digital.hmpps.visitscheduler.exception.VisitNotFoundException
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.Visit
 import uk.gov.justice.digital.hmpps.visitscheduler.model.entity.VisitAttendanceDetails
@@ -74,7 +75,9 @@ class VisitAttendanceStoreService(
     visit.attendanceDetails = details
   }
 
-  private fun validate(visit: Visit, attendance: RecordVisitAttendanceDto) {
+  internal fun validate(visit: Visit, attendance: RecordVisitAttendanceDto) {
+    if (visit.visitType != VisitType.SOCIAL) throw ValidationException("Only SOCIAL visits can be completed")
+
     val approvedBooking = visit.visitStatus == VisitStatus.BOOKED &&
       visit.visitSubStatus in setOf(VisitSubStatus.APPROVED, VisitSubStatus.AUTO_APPROVED)
 

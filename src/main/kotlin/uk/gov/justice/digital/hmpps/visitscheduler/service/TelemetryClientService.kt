@@ -119,6 +119,18 @@ class TelemetryClientService(
     )
   }
 
+  fun trackVisitAttendanceMigratedEvent(visit: VisitDto, nomisVisitId: Long) {
+    trackEvent(
+      TelemetryVisitEvents.VISIT_ATTENDANCE_MIGRATED_EVENT,
+      mapOf(
+        "bookingReference" to visit.reference,
+        "nomisVisitId" to nomisVisitId.toString(),
+        "visitSubStatus" to visit.visitSubStatus.name,
+        "outcomeStatus" to visit.outcomeStatus.toString(),
+      ),
+    )
+  }
+
   fun trackEventVisitChanged(applicationDto: ApplicationDto, bookingReference: String, eventAudit: EventAuditDto) {
     trackEvent(
       if (applicationDto.reserved) VISIT_SLOT_RESERVED_EVENT else VISIT_CHANGED_EVENT,

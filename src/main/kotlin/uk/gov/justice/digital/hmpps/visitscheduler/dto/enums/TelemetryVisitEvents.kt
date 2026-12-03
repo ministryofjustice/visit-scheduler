@@ -13,6 +13,7 @@ enum class TelemetryVisitEvents(val eventName: String) {
   VISIT_CANCELLED_EVENT("visit-cancelled"),
   APPLICATION_DELETED_EVENT("visit-slot-released"),
   VISIT_MIGRATED_EVENT("visit-migrated"),
+  VISIT_ATTENDANCE_MIGRATED_EVENT("visit-attendance-migrated"),
   CANCELLED_VISIT_MIGRATED_EVENT("cancelled-visit-migrated"),
   ACCESS_DENIED_ERROR_EVENT("visit-access-denied-error"),
   INTERNAL_SERVER_ERROR_EVENT("visit-internal-server-error"),
