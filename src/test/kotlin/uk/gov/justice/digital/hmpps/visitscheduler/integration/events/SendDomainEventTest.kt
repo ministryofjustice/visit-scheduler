@@ -13,12 +13,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import software.amazon.awssdk.services.sqs.model.GetQueueAttributesRequest
 import software.amazon.awssdk.services.sqs.model.PurgeQueueRequest
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName
@@ -76,7 +77,7 @@ class SendDomainEventTest : IntegrationTestBase() {
   @Autowired
   private lateinit var snsService: SnsService
 
-  @MockitoSpyBean
+  @MockitoBean
   private lateinit var telemetryClient: TelemetryClient
 
   internal val testQueue by lazy { hmppsQueueService.findByQueueId("domaineventsqueue") ?: throw RuntimeException("Queue with name domaineventstestqueue doesn't exist") }
@@ -162,9 +163,13 @@ class SendDomainEventTest : IntegrationTestBase() {
         actualStartTime = LocalTime.of(13, 5),
         actualEndTime = LocalTime.of(13, 55),
       )
-      val correction = RecordVisitAttendanceDto(VisitSubStatus.NOT_CONDUCTED, OutcomeStatus.NOT_RECORDED, "STAFF_USER")
+      val correction = RecordVisitAttendanceDto(VisitSubStatus.NOT_CONDUCTED, OutcomeStatus.NOT_RECORDED, "CORRECTING_STAFF_USER")
 
-      listOf(attendance, correction.copy(voRefund = false), correction.copy(voRefund = true)).forEachIndexed { index, submission ->
+      val visitorSearchCorrection = correction.copy(
+        voRefund = true,
+        search = VisitSearchDto(VisitSearchSubject.VISITORS, VisitSearchType.RUBDOWN_LEVEL_A),
+      )
+      listOf(attendance, correction.copy(voRefund = false), visitorSearchCorrection).forEachIndexed { index, submission ->
         callPut(submission, webTestClient, VISIT_COMPLETE.replace("{reference}", visit.reference), authHeader).expectStatus().isOk
 
         val audits = eventAuditRepository.findAllByBookingReference(visit.reference).filter { it.type == EventAuditType.COMPLETED_VISIT }
@@ -203,11 +208,11 @@ class SendDomainEventTest : IntegrationTestBase() {
             "visitorsAttendedCount" to "1",
             "visitorsDidNotAttendCount" to "1",
             "visitorsAttendanceNotRecordedCount" to "1",
-            "searchSubject" to "PRISONER",
-            "searchType" to "FULL_SEARCH",
-            "actualStartTime" to "13:05",
-            "actualEndTime" to "13:55",
-            "voRefund" to "null",
+            "prisonerSearch" to "FULL_SEARCH",
+            "visitorSearch" to "NOT_ENTERED",
+            "startTimeRecorded" to "13:05",
+            "endTimeRecorded" to "13:55",
+            "balanceReimbursed" to "null",
           )
         } else {
           mapOf(
@@ -215,23 +220,30 @@ class SendDomainEventTest : IntegrationTestBase() {
             "visitorsAttendedCount" to "0",
             "visitorsDidNotAttendCount" to "0",
             "visitorsAttendanceNotRecordedCount" to "3",
-            "searchSubject" to "null",
-            "searchType" to "null",
-            "actualStartTime" to "null",
-            "actualEndTime" to "null",
-            "voRefund" to (index == 2).toString(),
+            "prisonerSearch" to "NOT_ENTERED",
+            "visitorSearch" to (if (index == 2) "RUBDOWN_LEVEL_A" else "NOT_ENTERED"),
+            "startTimeRecorded" to "null",
+            "endTimeRecorded" to "null",
+            "balanceReimbursed" to (index == 2).toString(),
           )
         }
-        verify(telemetryClient).trackEvent(
-          "visit-completed",
+        val telemetryProperties = argumentCaptor<Map<String, String>>()
+        verify(telemetryClient, times(index + 1)).trackEvent(eq("visit-completed"), telemetryProperties.capture(), isNull())
+        val properties = telemetryProperties.lastValue
+        assertThat(properties - "visitorAttendance").isEqualTo(
           mapOf(
-            "bookingReference" to visit.reference,
+            "reference" to visit.reference,
+            "visitType" to visit.visitType.name,
+            "prisonId" to visit.prison.code,
+            "prisonerId" to visit.prisonerId,
             "visitStatus" to "COMPLETED",
             "visitSubStatus" to submission.visitSubStatus.name,
-            "isUpdate" to (index > 0).toString(),
+            "isUpdated" to (index > 0).toString(),
+            "actionedBy" to submission.actionedBy,
           ) + attendanceProperties,
-          null,
         )
+        val expectedVisitorAttendance = if (index == 0) """{"1":true,"2":false,"3":null}""" else """{"1":null,"2":null,"3":null}"""
+        assertThat(objectMapper.readTree(properties.getValue("visitorAttendance"))).isEqualTo(objectMapper.readTree(expectedVisitorAttendance))
       }
     }
 
